@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Syrine's Assignment</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            /* 小清新渐变背景：水蜜桃粉 到 薄荷绿 到 暖白 */
+            background: linear-gradient(135deg, #fff1f2 0%, #f0fdfa 50%, #f8fafc 100%);
+            color: #334155;
+            min-height: 100vh;
+        }
+        .zh-font {
+            font-family: 'Noto Sans SC', sans-serif;
+        }
+        /* 手机端触控优化的核心代码 */
+        .drag-item {
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+            touch-action: none;
+        }
+        .drag-item.dragging {
+            opacity: 0.6;
+            transform: scale(1.05);
+            box-shadow: 0 15px 30px -5px rgba(20, 184, 166, 0.2);
+            z-index: 50;
+        }
+        .drop-zone {
+            border-bottom: 4px solid #cbd5e1;
+            transition: all 0.2s ease;
+        }
+        .drop-zone.drag-over {
+            background-color: rgba(45, 212, 191, 0.1);
+            border-bottom-color: #2dd4bf;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+        }
+        .pop-in {
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.9) translateY(20px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        /* 清新风格滚动条 */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f8fafc; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="pb-24">
+
+    <!-- Header Section -->
+    <div class="glass-panel sticky top-0 z-40 border-b border-teal-100/50 mb-8">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-3xl font-bold bg-gradient-to-r from-teal-500 to-rose-400 bg-clip-text text-transparent tracking-tight">Syrine's Assignment</h1>
+                <p class="text-slate-500 text-sm mt-1 flex items-center gap-2">
+                    <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"></span> Online
+                    <span id="cloud-status" class="ml-2 text-xs font-mono bg-teal-50 px-2 py-0.5 rounded text-teal-600 border border-teal-100">INIT</span>
+                </p>
+            </div>
+            <div class="flex gap-3 w-full sm:w-auto">
+                <button onclick="location.reload()" class="flex-1 sm:flex-none bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 font-medium py-2 px-4 rounded-xl shadow-sm transition-colors flex items-center justify-center text-sm">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                    重新做 (Restart)
+                </button>
+                <button onclick="scrollToRecords()" class="flex-1 sm:flex-none bg-rose-50 text-rose-500 hover:bg-rose-100 border border-rose-100 font-medium py-2 px-4 rounded-xl transition-colors flex items-center justify-center text-sm">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                    Records
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-4xl mx-auto px-4 sm:px-6">
+        
+        <!-- Instructions -->
+        <div class="mb-10 text-center">
+            <h2 class="text-2xl sm:text-3xl font-bold text-slate-700 mb-2 tracking-wide">Sentence Ordering</h2>
+            <p class="text-lg text-slate-500">Drag the word blocks into the empty slots to form the correct sentence.</p>
+        </div>
+
+        <!-- Quiz Container -->
+        <div id="quiz-container" class="space-y-12">
+            <!-- Questions will be dynamically injected here -->
+        </div>
+
+        <!-- Action Buttons at Bottom -->
+        <div class="mt-16 mb-16 flex flex-col sm:flex-row justify-center items-center gap-4 relative z-20">
+            <button onclick="location.reload()" class="bg-white hover:bg-slate-50 text-slate-600 font-bold py-4 px-8 rounded-2xl shadow-sm border border-slate-200 transition-all hover:-translate-y-1 text-lg flex items-center w-full sm:w-auto justify-center">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                重新做 (Restart)
+            </button>
+            <button id="action-check" onclick="checkAnswers()" class="bg-gradient-to-r from-teal-400 to-teal-500 hover:from-teal-500 hover:to-teal-600 text-white font-bold py-4 px-12 rounded-2xl shadow-lg shadow-teal-500/30 transition-all hover:-translate-y-1 text-xl tracking-wider w-full sm:w-auto">
+                Check Answers
+            </button>
+        </div>
+
+        <!-- Results / Records Section -->
+        <div id="records-section" class="mt-20 pt-10 border-t border-slate-200">
+            <div class="flex items-center justify-between mb-8">
+                <h3 class="text-2xl font-bold text-slate-700 flex items-center">
+                    <svg class="w-6 h-6 mr-3 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+                    Study Records
+                </h3>
+            </div>
+            
+            <div id="records-list" class="space-y-4">
+                <div class="text-center py-10 text-slate-400">Loading records...</div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="delete-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white border border-slate-100 rounded-3xl shadow-2xl max-w-sm w-full p-6 pop-in">
+            <div class="flex items-center justify-center w-16 h-16 mx-auto bg-rose-50 rounded-full mb-6">
+                <svg class="w-8 h-8 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+            </div>
+            <h3 class="text-xl font-bold text-slate-800 text-center mb-2">Delete Record?</h3>
+            <p class="text-slate-500 text-center mb-8">Are you sure you want to permanently delete this attempt? This action cannot be undone.</p>
+            <div class="flex justify-center gap-4">
+                <button onclick="closeDeleteModal()" class="px-6 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-lg font-medium transition-colors w-1/2">Cancel</button>
+                <button onclick="executeDelete()" class="px-6 py-3 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-lg font-bold transition-colors w-1/2 shadow-lg shadow-rose-500/30">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const vocabData = [
+            { hz: "你可以告诉我怎么玩这个游戏吗？", words: [{ hz: "你", py: "nǐ" }, { hz: "可以", py: "kě yǐ" }, { hz: "告诉", py: "gào su" }, { hz: "我", py: "wǒ" }, { hz: "怎么", py: "zěn me" }, { hz: "玩", py: "wán" }, { hz: "这个", py: "zhè ge" }, { hz: "游戏", py: "yóu xì" }, { hz: "吗", py: "ma" }, { hz: "？", py: "" }] },
+            { hz: "你的妈妈的生日是几月几号？", words: [{ hz: "你的", py: "nǐ de" }, { hz: "妈妈", py: "mā ma" }, { hz: "的", py: "de" }, { hz: "生日", py: "shēng rì" }, { hz: "是", py: "shì" }, { hz: "几月", py: "jǐ yuè" }, { hz: "几号", py: "jǐ hào" }, { hz: "？", py: "" }] },
+            { hz: "你的书包在哪里？", words: [{ hz: "你的", py: "nǐ de" }, { hz: "书包", py: "shū bāo" }, { hz: "在", py: "zài" }, { hz: "哪里", py: "nǎ lǐ" }, { hz: "？", py: "" }] },
+            { hz: "你的猫在桌子下面吗？", words: [{ hz: "你的", py: "nǐ de" }, { hz: "猫", py: "māo" }, { hz: "在", py: "zài" }, { hz: "桌子", py: "zhuō zi" }, { hz: "下面", py: "xià miàn" }, { hz: "吗", py: "ma" }, { hz: "？", py: "" }] },
+            { hz: "他每天去图书馆学习中文。", altHz: "每天他去图书馆学习中文。", words: [{ hz: "他", py: "tā" }, { hz: "每天", py: "měi tiān" }, { hz: "去", py: "qù" }, { hz: "图书馆", py: "tú shū guǎn" }, { hz: "学习", py: "xué xí" }, { hz: "中文", py: "zhōng wén" }, { hz: "。", py: "" }] },
+            { hz: "我明天下午想去商店买水果。", altHz: "明天下午我想去商店买水果。", words: [{ hz: "我", py: "wǒ" }, { hz: "明天", py: "míng tiān" }, { hz: "下午", py: "xià wǔ" }, { hz: "想", py: "xiǎng" }, { hz: "去", py: "qù" }, { hz: "商店", py: "shāng diàn" }, { hz: "买", py: "mǎi" }, { hz: "水果", py: "shuǐ guǒ" }, { hz: "。", py: "" }] },
+            { hz: "你想喝奶茶吗？", words: [{ hz: "你", py: "nǐ" }, { hz: "想", py: "xiǎng" }, { hz: "喝", py: "hē" }, { hz: "奶茶", py: "nǎi chá" }, { hz: "吗", py: "ma" }, { hz: "？", py: "" }] },
+            { hz: "可以便宜点儿吗？", words: [{ hz: "可以", py: "kě yǐ" }, { hz: "便宜", py: "pián yi" }, { hz: "点儿", py: "diǎn er" }, { hz: "吗", py: "ma" }, { hz: "？", py: "" }] },
+            { hz: "一斤金桔多少钱？", words: [{ hz: "一斤", py: "yì jīn" }, { hz: "金桔", py: "jīn jú" }, { hz: "多少", py: "duō shao" }, { hz: "钱", py: "qián" }, { hz: "？", py: "" }] },
+            { hz: "你有多少本书？", words: [{ hz: "你", py: "nǐ" }, { hz: "有", py: "yǒu" }, { hz: "多少", py: "duō shao" }, { hz: "本", py: "běn" }, { hz: "书", py: "shū" }, { hz: "？", py: "" }] },
+            { hz: "你有几个好朋友？", words: [{ hz: "你", py: "nǐ" }, { hz: "有", py: "yǒu" }, { hz: "几", py: "jǐ" }, { hz: "个", py: "gè" }, { hz: "好", py: "hǎo" }, { hz: "朋友", py: "péng you" }, { hz: "？", py: "" }] },
+            { hz: "那个男人是谁？", words: [{ hz: "那个", py: "nà ge" }, { hz: "男人", py: "nán rén" }, { hz: "是", py: "shì" }, { hz: "谁", py: "shéi" }, { hz: "？", py: "" }] },
+            { hz: "你想吃什么中国菜？", words: [{ hz: "你", py: "nǐ" }, { hz: "想", py: "xiǎng" }, { hz: "吃", py: "chī" }, { hz: "什么", py: "shén me" }, { hz: "中国", py: "zhōng guó" }, { hz: "菜", py: "cài" }, { hz: "？", py: "" }] },
+            { hz: "你不喜欢哪本书？", words: [{ hz: "你", py: "nǐ" }, { hz: "不", py: "bù" }, { hz: "喜欢", py: "xǐ huan" }, { hz: "哪", py: "nǎ" }, { hz: "本", py: "běn" }, { hz: "书", py: "shū" }, { hz: "？", py: "" }] },
+            { hz: "我的爸爸来自中国。", words: [{ hz: "我的", py: "wǒ de" }, { hz: "爸爸", py: "bà ba" }, { hz: "来", py: "lái" }, { hz: "自", py: "zì" }, { hz: "中国", py: "zhōng guó" }, { hz: "。", py: "" }] },
+            { hz: "你一般在哪儿看书？", altHz: "一般你在哪儿看书？", words: [{ hz: "你", py: "nǐ" }, { hz: "一般", py: "yì bān" }, { hz: "在", py: "zài" }, { hz: "哪儿", py: "nǎ er" }, { hz: "看", py: "kàn" }, { hz: "书", py: "shū" }, { hz: "？", py: "" }] },
+            { hz: "我今天不想写作业。", altHz: "今天我不想写作业。", words: [{ hz: "我", py: "wǒ" }, { hz: "今天", py: "jīn tiān" }, { hz: "不", py: "bù" }, { hz: "想", py: "xiǎng" }, { hz: "写", py: "xiě" }, { hz: "作业", py: "zuò yè" }, { hz: "。", py: "" }] },
+            { hz: "我明天上午在学校学习。", altHz: "明天上午我在学校学习。", words: [{ hz: "我", py: "wǒ" }, { hz: "明天", py: "míng tiān" }, { hz: "上午", py: "shàng wǔ" }, { hz: "在", py: "zài" }, { hz: "学校", py: "xué xiào" }, { hz: "学习", py: "xué xí" }, { hz: "。", py: "" }] },
+            { hz: "这儿的苹果太贵了！", words: [{ hz: "这儿", py: "zhè er" }, { hz: "的", py: "de" }, { hz: "苹果", py: "píng guǒ" }, { hz: "太", py: "tài" }, { hz: "贵", py: "guì" }, { hz: "了", py: "le" }, { hz: "！", py: "" }] },
+            { hz: "我晚上六点半下班。", altHz: "晚上六点半我下班。", words: [{ hz: "我", py: "wǒ" }, { hz: "晚上", py: "wǎn shang" }, { hz: "六点半", py: "liù diǎn bàn" }, { hz: "下班", py: "xià bān" }, { hz: "。", py: "" }] },
+            { hz: "你每天几点上中文课？", altHz: "每天你几点上中文课？", words: [{ hz: "你", py: "nǐ" }, { hz: "每天", py: "měi tiān" }, { hz: "几点", py: "jǐ diǎn" }, { hz: "上", py: "shàng" }, { hz: "中文", py: "zhōng wén" }, { hz: "课", py: "kè" }, { hz: "？", py: "" }] },
+            { hz: "你的手机号是多少？", words: [{ hz: "你的", py: "nǐ de" }, { hz: "手机", py: "shǒu jī" }, { hz: "号", py: "hào" }, { hz: "是", py: "shì" }, { hz: "多少", py: "duō shao" }, { hz: "？", py: "" }] },
+            { hz: "你的微信号是多少？", words: [{ hz: "你的", py: "nǐ de" }, { hz: "微信", py: "wēi xìn" }, { hz: "号", py: "hào" }, { hz: "是", py: "shì" }, { hz: "多少", py: "duō shao" }, { hz: "？", py: "" }] },
+            { hz: "我有两个孩子。", words: [{ hz: "我", py: "wǒ" }, { hz: "有", py: "yǒu" }, { hz: "两", py: "liǎng" }, { hz: "个", py: "gè" }, { hz: "孩子", py: "hái zi" }, { hz: "。", py: "" }] },
+            { hz: "下个周末你想去饭店吃饭吗？", altHz: "你下个周末想去饭店吃饭吗？", words: [{ hz: "下个", py: "xià ge" }, { hz: "周末", py: "zhōu mò" }, { hz: "你", py: "nǐ" }, { hz: "想", py: "xiǎng" }, { hz: "去", py: "qù" }, { hz: "饭店", py: "fàn diàn" }, { hz: "吃饭", py: "chī fàn" }, { hz: "吗", py: "ma" }, { hz: "？", py: "" }] },
+            { hz: "这个电影不好看。", words: [{ hz: "这个", py: "zhè ge" }, { hz: "电影", py: "diàn yǐng" }, { hz: "不", py: "bù" }, { hz: "好看", py: "hǎo kàn" }, { hz: "。", py: "" }] },
+            { hz: "我在家玩手机。", words: [{ hz: "我", py: "wǒ" }, { hz: "在", py: "zài" }, { hz: "家", py: "jiā" }, { hz: "玩", py: "wán" }, { hz: "手机", py: "shǒu jī" }, { hz: "。", py: "" }] },
+            { hz: "我星期五没有课。", altHz: "星期五我没有课。", words: [{ hz: "我", py: "wǒ" }, { hz: "星期", py: "xīng qī" }, { hz: "五", py: "wǔ" }, { hz: "没有", py: "méi yǒu" }, { hz: "课", py: "kè" }, { hz: "。", py: "" }] }
+        ];
+
+        const KVDB_BUCKET_ID = 'JDVbMCXbt5h4tA3nZxcf2s';
+        const STORAGE_KEY = 'syrine_yct_data';
+        let testHistory = [];
+        let draggedItem = null;
+        let isSubmitted = false;
+        let pendingDeleteId = null;
+
+        const container = document.getElementById('quiz-container');
+        const statusEl = document.getElementById('cloud-status');
+
+        function initQuiz() {
+            container.innerHTML = '';
+            
+            vocabData.forEach((question, qIndex) => {
+                const questionDiv = document.createElement('div');
+                questionDiv.className = 'glass-panel rounded-3xl p-6 sm:p-10 relative mt-8';
+                questionDiv.id = `question-${qIndex}`;
+
+                // Add Question Number to Top Left (Light Theme)
+                const qNumber = document.createElement('div');
+                qNumber.className = 'absolute top-3 left-4 text-teal-600/30 font-black text-2xl select-none';
+                qNumber.textContent = (qIndex + 1) + ".";
+                questionDiv.appendChild(qNumber);
+
+                // Top row: Empty Slots
+                const slotsRow = document.createElement('div');
+                slotsRow.className = 'flex flex-wrap gap-4 justify-center mb-8 w-full min-h-[80px] p-2 mt-4';
+                slotsRow.id = `slots-row-${qIndex}`;
+
+                question.words.forEach(() => {
+                    const slot = document.createElement('div');
+                    slot.className = 'drop-zone flex flex-col items-center justify-end h-24 sm:h-28 min-w-[4rem] sm:min-w-[5rem] px-2 bg-slate-100/60 rounded-t-xl';
+                    setupDropZone(slot);
+                    slotsRow.appendChild(slot);
+                });
+
+                // Bottom row: Draggable Blocks
+                const sourceRow = document.createElement('div');
+                sourceRow.className = 'flex flex-wrap gap-4 justify-center bg-white/60 p-6 rounded-2xl w-full border border-teal-100 min-h-[100px] shadow-sm';
+                sourceRow.id = `source-row-${qIndex}`;
+                setupDropZone(sourceRow);
+
+                const shuffledWords = [...question.words].sort(() => Math.random() - 0.5);
+                shuffledWords.forEach((word) => {
+                    const block = document.createElement('div');
+                    // 触控修复代码、小清新卡片样式
+                    block.className = 'drag-item drag-block flex flex-col items-center justify-center h-20 sm:h-24 min-w-[4rem] sm:min-w-[5rem] px-3 sm:px-4 bg-white rounded-xl border-2 border-teal-100 hover:border-teal-300 shadow-sm hover:shadow transition-all cursor-grab relative touch-none select-none';
+                    block.draggable = true;
+                    block.dataset.hz = word.hz;
+                    block.dataset.py = word.py;
+                    
+                    if (word.py) {
+                        const hzA = word.hz.split('');
+                        const pyA = word.py.split(' ');
+                        let innerHtml = '<div class="flex gap-1 sm:gap-1.5">';
+                        for(let i=0; i<hzA.length; i++) {
+                            // 拼音用薄荷绿，汉字用深岩色
+                            innerHtml += `<div class="flex flex-col items-center justify-end pointer-events-none"><span class="text-base sm:text-[20px] text-teal-500 font-medium mb-1.5 whitespace-nowrap leading-none">${pyA[i] || ''}</span><span class="text-3xl sm:text-4xl zh-font font-bold text-slate-700 whitespace-nowrap leading-none tracking-normal">${hzA[i]}</span></div>`;
+                        }
+                        innerHtml += '</div>';
+                        block.innerHTML = innerHtml;
+                    } else {
+                        // Punctuation
+                        block.innerHTML = `<span class="text-3xl sm:text-4xl zh-font font-bold text-slate-700 whitespace-nowrap leading-none pointer-events-none">${word.hz}</span>`;
+                    }
+
+                    setupDraggable(block);
+                    sourceRow.appendChild(block);
+                });
+
+                const feedbackEl = document.createElement('div');
+                feedbackEl.id = `feedback-${qIndex}`;
+                feedbackEl.className = 'mt-6 hidden rounded-2xl p-6 transition-all';
+                
+                questionDiv.appendChild(slotsRow);
+                questionDiv.appendChild(sourceRow);
+                questionDiv.appendChild(feedbackEl);
+                container.appendChild(questionDiv);
+            });
+        }
+
+        function setupDraggable(item) {
+            item.addEventListener('dragstart', (e) => {
+                if (isSubmitted) return;
+                try {
+                    window.getSelection().removeAllRanges();
+                } catch(err){}
+                
+                draggedItem = item;
+                setTimeout(() => item.classList.add('dragging'), 0);
+            });
+
+            item.addEventListener('dragend', () => {
+                if(draggedItem) draggedItem.classList.remove('dragging');
+                draggedItem = null;
+                document.querySelectorAll('.drop-zone').forEach(z => z.classList.remove('drag-over'));
+            });
+
+            // Touch support for mobile devices
+            item.addEventListener('touchstart', (e) => {
+                if (isSubmitted) return;
+                try {
+                    window.getSelection().removeAllRanges();
+                } catch(err){}
+                draggedItem = item;
+                item.classList.add('dragging');
+            }, {passive: true});
+
+            item.addEventListener('touchend', (e) => {
+                if(!draggedItem) return;
+                item.classList.remove('dragging');
+                
+                const touch = e.changedTouches[0];
+                const targetEl = document.elementFromPoint(touch.clientX, touch.clientY);
+                const dropZone = targetEl ? targetEl.closest('.drop-zone') : null;
+                const otherDragItem = targetEl ? targetEl.closest('.drag-item') : null;
+
+                if (dropZone && dropZone !== item.parentNode) {
+                    if (dropZone.classList.contains('flex-col') && dropZone.children.length > 0) {
+                        const existingItem = dropZone.children[0];
+                        item.parentNode.appendChild(existingItem);
+                        dropZone.appendChild(item);
+                    } else {
+                        dropZone.appendChild(item);
+                    }
+                } else if (otherDragItem && otherDragItem !== item) {
+                    const parent1 = item.parentNode;
+                    const parent2 = otherDragItem.parentNode;
+                    parent1.appendChild(otherDragItem);
+                    parent2.appendChild(item);
+                }
+                draggedItem = null;
+                document.querySelectorAll('.drop-zone').forEach(z => z.classList.remove('drag-over'));
+            });
+            
+            item.addEventListener('touchmove', (e) => {
+                if(!draggedItem) return;
+                e.preventDefault(); // 防止拖拽时屏幕滚动
+                const touch = e.touches[0];
+                const targetEl = document.elementFromPoint(touch.clientX, touch.clientY);
+                document.querySelectorAll('.drop-zone').forEach(z => z.classList.remove('drag-over'));
+                if (targetEl) {
+                    const dropZone = targetEl.closest('.drop-zone');
+                    if (dropZone) dropZone.classList.add('drag-over');
+                }
+            }, {passive: false});
+        }
+
+        function setupDropZone(zone) {
+            zone.addEventListener('dragover', e => {
+                if (isSubmitted) return;
+                e.preventDefault();
+                zone.classList.add('drag-over');
+            });
+
+            zone.addEventListener('dragleave', () => {
+                zone.classList.remove('drag-over');
+            });
+
+            zone.addEventListener('drop', e => {
+                if (isSubmitted || !draggedItem) return;
+                e.preventDefault();
+                zone.classList.remove('drag-over');
+
+                if (zone.id.startsWith('source-row')) {
+                    zone.appendChild(draggedItem);
+                } else {
+                    if (zone.children.length === 0) {
+                        zone.appendChild(draggedItem);
+                    } else {
+                        const existingItem = zone.children[0];
+                        const originZone = draggedItem.parentNode;
+                        originZone.appendChild(existingItem);
+                        zone.appendChild(draggedItem);
+                    }
+                }
+            });
+        }
+
+        async function checkAnswers() {
+            if (isSubmitted) return;
+            isSubmitted = true;
+            document.getElementById('action-check').disabled = true;
+            document.getElementById('action-check').classList.add('opacity-50', 'cursor-not-allowed');
+            document.querySelectorAll('.drag-item').forEach(el => el.draggable = false);
+
+            let score = 0;
+            const details = [];
+
+            vocabData.forEach((question, index) => {
+                const slotsRow = document.getElementById(`slots-row-${index}`);
+                const feedbackEl = document.getElementById(`feedback-${index}`);
+                
+                let userSentence = "";
+                Array.from(slotsRow.children).forEach(slot => {
+                    if (slot.children.length > 0) {
+                        userSentence += slot.children[0].dataset.hz;
+                    }
+                });
+
+                const isCorrect = (userSentence === question.hz) || (question.altHz && userSentence === question.altHz);
+
+                if (isCorrect) {
+                    score++;
+                    feedbackEl.className = 'mt-6 bg-emerald-50 border border-emerald-200 rounded-2xl p-6 pop-in text-center';
+                    feedbackEl.innerHTML = `<p class="text-emerald-600 font-bold text-xl flex items-center justify-center"><svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Correct</p>`;
+                    feedbackEl.classList.remove('hidden');
+                } else {
+                    feedbackEl.className = 'mt-6 bg-rose-50 border border-rose-200 rounded-2xl p-6 pop-in';
+                    
+                    let correctHtml = '';
+                    question.words.forEach(w => {
+                        if (w.py) {
+                            const hzA = w.hz.split('');
+                            const pyA = w.py.split(' ');
+                            let innerHtml = '<div class="flex gap-0.5 sm:gap-1">';
+                            for(let i=0; i<hzA.length; i++) {
+                                innerHtml += `<div class="flex flex-col items-center justify-end"><span class="text-sm sm:text-base text-emerald-500 font-medium mb-1 whitespace-nowrap leading-none">${pyA[i] || ''}</span><span class="text-xl sm:text-2xl zh-font font-bold text-slate-700 whitespace-nowrap leading-none">${hzA[i]}</span></div>`;
+                            }
+                            innerHtml += '</div>';
+                            correctHtml += `<div class="flex flex-col items-center justify-center h-16 sm:h-20 min-w-[3.5rem] px-2 sm:px-3 bg-white rounded-xl border border-emerald-200 shadow-sm">${innerHtml}</div>`;
+                        } else {
+                            correctHtml += `<div class="flex flex-col items-center justify-center h-16 sm:h-20 min-w-[2.5rem] px-2 bg-white rounded-xl border border-emerald-200 shadow-sm"><span class="text-xl sm:text-2xl zh-font font-bold text-slate-500 whitespace-nowrap leading-none">${w.hz}</span></div>`;
+                        }
+                    });
+                    
+                    feedbackEl.innerHTML = `
+                        <p class="text-rose-500 font-bold text-xl flex items-center mb-4"><svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg> Incorrect</p>
+                        <p class="text-slate-500 text-sm mb-2">Correct Sentence:</p>
+                        <div class="flex flex-wrap gap-2">${correctHtml}</div>
+                    `;
+                    feedbackEl.classList.remove('hidden');
+                }
+
+                details.push({
+                    q: question.hz,
+                    correct: isCorrect,
+                    userA: userSentence || "(Incomplete)"
+                });
+            });
+
+            // 中国和德国时间
+            const now = new Date();
+            const cnTime = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Shanghai', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(now);
+            const deuTime = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Berlin', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(now);
+            
+            const newRecord = {
+                id: Date.now().toString(),
+                date: now.toISOString(),
+                score: score,
+                total: vocabData.length,
+                cnTime: cnTime,
+                dnkTime: deuTime, // 变量名不变，内容改为德国时间
+                details: details
+            };
+
+            // 保存前强制拉取一次云端最新记录，防止另一台设备的数据被覆盖
+            try {
+                const res = await fetch(`https://kvdb.io/${KVDB_BUCKET_ID}/${STORAGE_KEY}?t=${Date.now()}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && Array.isArray(data)) testHistory = data;
+                }
+            } catch(e) {}
+
+            testHistory.unshift(newRecord);
+            await saveCloudHistory();
+            renderHistory();
+            scrollToRecords();
+        }
+
+        function loadRecord(id) {
+            const record = testHistory.find(r => r.id === id);
+            if (!record) return;
+
+            isSubmitted = true;
+            document.getElementById('action-check').disabled = true;
+            document.getElementById('action-check').classList.add('opacity-50', 'cursor-not-allowed');
+            document.querySelectorAll('.drag-item').forEach(el => el.draggable = false);
+
+            vocabData.forEach((question, qIndex) => {
+                const detail = record.details[qIndex];
+                const slotsRow = document.getElementById(`slots-row-${qIndex}`);
+                const sourceRow = document.getElementById(`source-row-${qIndex}`);
+                const feedbackEl = document.getElementById(`feedback-${qIndex}`);
+
+                Array.from(slotsRow.children).forEach(slot => {
+                    if (slot.children.length > 0) sourceRow.appendChild(slot.children[0]);
+                });
+
+                let remainingStr = detail ? detail.userA : "";
+                if (remainingStr === "(Incomplete)") remainingStr = "";
+
+                let slotIndex = 0;
+                while (remainingStr.length > 0 && slotIndex < slotsRow.children.length) {
+                    let matchedBlock = null;
+                    const availableBlocks = Array.from(sourceRow.querySelectorAll('.drag-item'));
+                    for (let block of availableBlocks) {
+                        const blockHz = block.dataset.hz;
+                        if (remainingStr.startsWith(blockHz)) {
+                            matchedBlock = block;
+                            break;
+                        }
+                    }
+                    if (matchedBlock) {
+                        slotsRow.children[slotIndex].appendChild(matchedBlock);
+                        remainingStr = remainingStr.slice(matchedBlock.dataset.hz.length);
+                        slotIndex++;
+                    } else {
+                        break; 
+                    }
+                }
+
+                const isCorrect = detail ? detail.correct : false;
+
+                if (isCorrect) {
+                    feedbackEl.className = 'mt-6 bg-emerald-50 border border-emerald-200 rounded-2xl p-6 pop-in text-center';
+                    feedbackEl.innerHTML = `<p class="text-emerald-600 font-bold text-xl flex items-center justify-center"><svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Correct</p>`;
+                    feedbackEl.classList.remove('hidden');
+                } else {
+                    feedbackEl.className = 'mt-6 bg-rose-50 border border-rose-200 rounded-2xl p-6 pop-in';
+                    
+                    let correctHtml = '';
+                    question.words.forEach(w => {
+                        if (w.py) {
+                            const hzA = w.hz.split('');
+                            const pyA = w.py.split(' ');
+                            let innerHtml = '<div class="flex gap-0.5 sm:gap-1">';
+                            for(let i=0; i<hzA.length; i++) {
+                                innerHtml += `<div class="flex flex-col items-center justify-end"><span class="text-sm sm:text-base text-emerald-500 font-medium mb-1 whitespace-nowrap leading-none">${pyA[i] || ''}</span><span class="text-xl sm:text-2xl zh-font font-bold text-slate-700 whitespace-nowrap leading-none">${hzA[i]}</span></div>`;
+                            }
+                            innerHtml += '</div>';
+                            correctHtml += `<div class="flex flex-col items-center justify-center h-16 sm:h-20 min-w-[3.5rem] px-2 sm:px-3 bg-white rounded-xl border border-emerald-200 shadow-sm">${innerHtml}</div>`;
+                        } else {
+                            correctHtml += `<div class="flex flex-col items-center justify-center h-16 sm:h-20 min-w-[2.5rem] px-2 bg-white rounded-xl border border-emerald-200 shadow-sm"><span class="text-xl sm:text-2xl zh-font font-bold text-slate-500 whitespace-nowrap leading-none">${w.hz}</span></div>`;
+                        }
+                    });
+                    
+                    feedbackEl.innerHTML = `
+                        <p class="text-rose-500 font-bold text-xl flex items-center mb-4"><svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg> Incorrect</p>
+                        <p class="text-slate-500 text-sm mb-2">Correct Sentence:</p>
+                        <div class="flex flex-wrap gap-2">${correctHtml}</div>
+                    `;
+                    feedbackEl.classList.remove('hidden');
+                }
+            });
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        async function fetchCloudHistory() {
+            statusEl.textContent = 'SYNCING...';
+            try {
+                // 加上时间戳，防止手机浏览器使用死板的本地缓存
+                const res = await fetch(`https://kvdb.io/${KVDB_BUCKET_ID}/${STORAGE_KEY}?t=${Date.now()}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && Array.isArray(data)) {
+                        testHistory = data;
+                        statusEl.textContent = '● SYNCED';
+                        statusEl.className = "ml-2 text-xs font-mono bg-emerald-50 px-2 py-0.5 rounded text-emerald-600 border border-emerald-200";
+                    }
+                } else {
+                    statusEl.textContent = '● READY';
+                }
+            } catch (e) {
+                console.error('Failed to fetch from KVDB:', e);
+                statusEl.textContent = '● OFFLINE';
+                statusEl.className = "ml-2 text-xs font-mono bg-rose-50 px-2 py-0.5 rounded text-rose-500 border border-rose-200";
+            }
+            renderHistory();
+        }
+
+        async function saveCloudHistory() {
+            statusEl.textContent = 'SAVING...';
+            try {
+                await fetch(`https://kvdb.io/${KVDB_BUCKET_ID}/${STORAGE_KEY}`, {
+                    method: 'POST',
+                    body: JSON.stringify(testHistory),
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                statusEl.textContent = '● SYNCED';
+                statusEl.className = "ml-2 text-xs font-mono bg-emerald-50 px-2 py-0.5 rounded text-emerald-600 border border-emerald-200";
+            } catch (e) {
+                console.error('Failed to save to KVDB:', e);
+                statusEl.textContent = '● SAVE FAILED';
+                statusEl.className = "ml-2 text-xs font-mono bg-rose-50 px-2 py-0.5 rounded text-rose-500 border border-rose-200";
+            }
+        }
+
+        function renderHistory() {
+            const listEl = document.getElementById('records-list');
+            listEl.innerHTML = '';
+
+            if (testHistory.length === 0) {
+                listEl.innerHTML = '<div class="text-center py-10 text-slate-400 glass-panel rounded-2xl">No records found yet.</div>';
+                return;
+            }
+
+            testHistory.forEach((record) => {
+                const card = document.createElement('div');
+                card.className = 'bg-white p-5 rounded-2xl shadow-sm border border-slate-100';
+                
+                const accuracy = Math.round((record.score / record.total) * 100);
+                let scoreColor = 'text-emerald-500 bg-emerald-50';
+                if(accuracy < 60) scoreColor = 'text-rose-500 bg-rose-50';
+                else if(accuracy < 90) scoreColor = 'text-amber-500 bg-amber-50';
+
+                card.innerHTML = `
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                        <div class="flex items-center gap-4">
+                            <div class="w-16 h-16 rounded-full ${scoreColor} flex items-center justify-center border border-white shadow-inner">
+                                <span class="text-2xl font-bold">${record.score}</span>
+                            </div>
+                            <div>
+                                <p class="text-slate-700 font-bold">Score: ${record.score} / ${record.total}</p>
+                                <div class="text-xs text-slate-400 mt-1 space-y-0.5 font-mono">
+                                    <p>🇨🇳 CHN: ${record.cnTime}</p>
+                                    <p>🇩🇪 DEU: ${record.dnkTime}</p> <!-- 依然使用dnkTime变量名但显示的是德国时间 -->
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+                            <button onclick="loadRecord('${record.id}')" class="w-full sm:w-auto px-4 py-2 bg-teal-50 hover:bg-teal-100 text-teal-600 rounded-xl transition-colors text-sm font-medium border border-teal-100 flex justify-center items-center">
+                                Review Answers <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"></path></svg>
+                            </button>
+                            <button onclick="confirmDelete('${record.id}')" class="w-full sm:w-auto p-2 bg-rose-50 hover:bg-rose-100 text-rose-400 rounded-xl transition-colors border border-rose-100 flex justify-center items-center" title="Delete Record">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                listEl.appendChild(card);
+            });
+        }
+
+        function confirmDelete(id) {
+            pendingDeleteId = id;
+            document.getElementById('delete-modal').classList.remove('hidden');
+        }
+
+        function closeDeleteModal() {
+            document.getElementById('delete-modal').classList.add('hidden');
+            pendingDeleteId = null;
+        }
+
+        async function executeDelete() {
+            if (pendingDeleteId) {
+                statusEl.textContent = 'SYNCING...';
+                try {
+                    // 加上时间戳拉取最新数据，防止把别人刚做的记录删没
+                    const res = await fetch(`https://kvdb.io/${KVDB_BUCKET_ID}/${STORAGE_KEY}?t=${Date.now()}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data && Array.isArray(data)) testHistory = data;
+                    }
+                } catch(e) {}
+
+                testHistory = testHistory.filter(r => r.id !== pendingDeleteId);
+                renderHistory();
+                closeDeleteModal();
+                try {
+                    await saveCloudHistory();
+                } catch(e) {
+                    console.error(e);
+                }
+            }
+        }
+
+        function scrollToRecords() {
+            document.getElementById('records-section').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Initialize on load
+        window.onload = () => {
+            initQuiz();
+            fetchCloudHistory();
+        };
+    </script>
+</body>
+</html>
